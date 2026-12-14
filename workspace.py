@@ -82,10 +82,19 @@ def resolve_head(db):
     return value.decode('ascii')
 
 
+def shallow_boundary(db):
+    path = db / 'shallow'
+    if not present(path):
+        return []
+    lines = small_file(path).splitlines()
+    require(0 < len(lines) <= 4096 and all(re.fullmatch(rb'[a-f0-9]{40}', line) for line in lines),
+            '浅克隆边界格式不受支持。')
+    return lines
+
+
 def validate_store(db):
     objects = db / 'objects'
     plain(objects)
-    require(not present(db / 'shallow'), '不支持浅克隆。')
     total = 0
     count = 0
     for folder in objects.iterdir():
@@ -102,6 +111,7 @@ def validate_store(db):
 
 def create_copy(db, dest, head):
     objects = validate_store(db)
+    boundary = shallow_boundary(db)
     require(';' not in str(objects), '对象库路径不能包含分号。')
     git = Path(r'C:\Program Files\Git\cmd\git.exe')
     require(git.is_file(), '需要默认安装位置的 Git for Windows。')
@@ -133,6 +143,11 @@ def create_copy(db, dest, head):
             return out.read()
 
     run('init', '-q', '--template=', '--initial-branch=dsh-dev')
+    # The new repository must stop traversal at the same missing parents,
+    # without asking a remote or changing the source shallow file.
+    if boundary:
+        with (dest / '.git/shallow').open('xb') as shallow:
+            shallow.write(b'\n'.join(boundary) + b'\n')
     run('pack-objects', '--revs', '--threads=1', '--no-progress', '.git/objects/pack/pack', alternate=True)
     require(run('cat-file', '-t', head).strip() == b'commit', 'HEAD 不是有效提交。')
     run('fsck', '--strict', '--no-reflogs', head)
@@ -179,13 +194,15 @@ def main(args):
         plain(db)
         state['git'] = writable(db)
         state['head'] = resolve_head(db)
+        state['shallow'] = bool(shallow_boundary(db))
+        validate_store(db)
     except (OSError, Stop) as e:
         state['reason'] = str(e) if isinstance(e, Stop) else '未找到可读的本地 Git 目录或提交。'
     if len(args) == 1:
         return state
     require(len(args[0]) <= 60 and not args[0].lower().endswith('-dsh'), '源目录名过长或已使用副本后缀。')
     require(state['root'] and not state['exists'], '根不可写或目标已存在。')
-    require(state.get('head') == args[1], '源提交已变化或不可读，请重新确认。')
+    require(not state.get('reason') and state.get('head') == args[1], '源提交或对象库已变化或不可读，请重新确认。')
     return create_copy(db, dest, args[1])
 
 

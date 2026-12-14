@@ -57,10 +57,12 @@ source.mkdir()
 try:
     run(source, 'init', '-q', '--template=', '-b', 'main')
     text = source / 'demo.txt'
-    for value in ('first', 'second'):
+    for value in ('older', 'first', 'second'):
         text.write_text(value)
         run(source, 'add', 'demo.txt')
         run(source, 'commit', '-qm', value)
+        if value == 'first':
+            boundary = main([token])['head']
     text.write_text('uncommitted')
     (source / 'local-only').write_text('do not copy')
     run(source, 'remote', 'add', 'origin', 'https://example.invalid/demo')
@@ -86,12 +88,26 @@ try:
     run(target, 'commit', '-qm', 'independent')
     run(target, 'fsck', '--strict')
     assert main([token])['head'] == head and main([target.name])['head'] != head
+    assert not main([target.name])['shallow']
     con = sqlite3.connect(target / 'probe.db')
     con.execute('CREATE TABLE probe(id INTEGER)')
     con.close()
     if len(sys.argv) == 2:
         subprocess.run([sys.argv[1], '-e', "require('fs').writeFileSync('node.txt','ok')"], cwd=target, check=True, timeout=10)
-    print('PASS: boundaries, refusals, history, independent commit, sqlite, source preservation')
+    clean(target)
+    shallow = source / '.git/shallow'
+    shallow.write_bytes(b'invalid\n')
+    blocked(token, head)
+    assert not target.exists()
+    shallow.write_bytes((boundary + '\n').encode('ascii'))
+    assert main([token])['shallow']
+    assert main([token, head]) == {'created': head, 'count': 1}
+    assert (target / '.git/shallow').read_bytes() == shallow.read_bytes()
+    assert main([target.name])['shallow']
+    run(target, 'cat-file', '-e', 'HEAD~1')
+    run(target, 'fsck', '--strict')
+    run(target, 'rev-list', '--count', 'HEAD')
+    print('PASS: full + shallow history, boundaries, refusals, independent commit, sqlite, source preservation')
 finally:
     clean(target)
     clean(source)

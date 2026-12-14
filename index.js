@@ -47,12 +47,12 @@ async function run(ctx, exec, root, project, prepare, head) {
 async function confirm(ctx, exec, root, project, head) {
   const dest = path.join(root, project + '-DSH')
   const question = `从 ${project} 的提交 ${head.slice(0, 12)} 创建 ${dest}？`
-  const detail = '仅复制此提交及其历史，不含本地未提交改动、未跟踪文件或远程配置。不修改原仓库，也不自动切换工作目录。'
+  const detail = '仅复制此提交和本地可达历史，保留浅克隆边界。不含未提交改动、未跟踪文件或远程配置。不修改原仓库，也不自动切换工作目录。'
   const reply = await ctx.userQuestions.ask({ agent: exec.agent, signal: exec.signal, questions: [{
     id: 'copy', question, detail, options: [{ label: reject }, { label: approve }],
     intent: { kind: 'approval', approve, reject, subject: { name: '工作区写入助手' }, display: {
       question: { zh: question, en: `Create ${dest} from ${project} at ${head.slice(0, 12)}?` },
-      detail: { zh: detail, en: 'Committed history only. No uncommitted or untracked files, remote settings, source changes or directory switch.' },
+      detail: { zh: detail, en: 'Local committed history only, preserving shallow boundaries. No uncommitted or untracked files, remote settings, source changes or directory switch.' },
       approve: { zh: approve, en: 'Create copy' },
     } },
   }] })
@@ -79,7 +79,8 @@ export function apply(ctx) {
         const root = exec.agent && ctx.workingDirectory.get(exec.agent.session)
         const state = await run(ctx, exec, root, project, prepare)
         const access = value => value ? '可写' : '不可写'
-        const summary = `新增文件权限：工作区根目录${access(state.root)}，${project} 目录${access(state.project)}，.git ${state.git == null ? '不可用' : access(state.git)}；上级目录已拒绝。未检查所有旧文件。`
+        const summary = `新增文件权限：工作区根目录${access(state.root)}，${project} 目录${access(state.project)}，.git ${state.git == null ? '不可用' : access(state.git)}；上级目录已拒绝。未检查所有旧文件。` +
+          (state.shallow ? '这是浅克隆，副本仅保留本地可达历史。' : '')
         const stop = state.reason || (!state.root ? '根目录不可写，无法创建副本。'
           : project.length > 60 ? '创建副本时源名不能超过 60 个字符。'
           : /-DSH$/i.test(project) ? '当前目录已使用副本后缀，仅检查，不再嵌套复制。'

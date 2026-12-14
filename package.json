@@ -1,6 +1,6 @@
 {
   "name": "@deadking8/dsh-workspace-trust",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "repository": "github:deadking8/dsh-workspace-trust",
   "description": "Windows workspace write checks and confirmed, isolated Git copies for DSH",
