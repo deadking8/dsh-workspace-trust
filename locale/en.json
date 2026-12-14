@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Workspace write assistant",
+    "description": "Open a session in the parent directory and ask “Use workspace_trust to check write access for Demo”. Optionally create a separate Git checkout after confirmation, without changing original project permissions."
+  }
+}

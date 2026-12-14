@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "工作区写入助手",
+    "description": "在项目的上一级目录打开会话，说「用 workspace_trust 只检查 Demo 的工作区写入」。可确认创建独立的 Git 开发副本，不修改原项目权限。"
+  }
+}

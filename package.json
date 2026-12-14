@@ -1,0 +1,19 @@
+{
+  "name": "@deadking8/dsh-workspace-trust",
+  "version": "1.0.0",
+  "private": true,
+  "repository": "github:deadking8/dsh-workspace-trust",
+  "description": "Windows workspace write checks and confirmed, isolated Git copies for DSH",
+  "engines": { "dsh": "0.3.0-rc.2" },
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "icon": "./icon.svg",
+  "files": ["index.js", "workspace.py", "icon.svg", "locale/*.json", "cordis.patch.yml", "README.md"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

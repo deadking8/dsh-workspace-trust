@@ -1,0 +1,4 @@
+- insert:
+    - id: deadking8-workspace-trust
+      name: '@deadking8/dsh-workspace-trust'
+      config: {}

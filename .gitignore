@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+*.tgz
+node_modules/
+.env*
+*.log
